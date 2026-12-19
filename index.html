@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>muse — Music Videos, Reels & Reminds Player</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font & Display Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    /* Multi-theme CSS Custom Properties */
+    :root, [data-theme="obsidian"] {
+      --bg-primary: #09090b;
+      --bg-secondary: #121216;
+      --bg-card: #18181f;
+      --bg-card-hover: #22222c;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --accent: #a855f7;
+      --accent-2: #ec4899;
+      --accent-glow: rgba(168, 85, 247, 0.35);
+      --gold: #f59e0b;
+    }
+    [data-theme="crimson"] {
+      --bg-primary: #0c0608;
+      --bg-secondary: #160a0e;
+      --bg-card: #200e14;
+      --bg-card-hover: #2d141c;
+      --border-color: rgba(244, 63, 94, 0.16);
+      --text-primary: #fff1f2;
+      --text-secondary: #fda4af;
+      --accent: #f43f5e;
+      --accent-2: #fb7185;
+      --accent-glow: rgba(244, 63, 94, 0.4);
+      --gold: #fbbf24;
+    }
+    [data-theme="gold"] {
+      --bg-primary: #0a0906;
+      --bg-secondary: #14110b;
+      --bg-card: #1d1910;
+      --bg-card-hover: #292316;
+      --border-color: rgba(245, 158, 11, 0.18);
+      --text-primary: #fefce8;
+      --text-secondary: #fde68a;
+      --accent: #f59e0b;
+      --accent-2: #f97316;
+      --accent-glow: rgba(245, 158, 11, 0.38);
+      --gold: #facc15;
+    }
+    [data-theme="emerald"] {
+      --bg-primary: #040b09;
+      --bg-secondary: #081511;
+      --bg-card: #0e211b;
+      --bg-card-hover: #143027;
+      --border-color: rgba(16, 185, 129, 0.18);
+      --text-primary: #ecfdf5;
+      --text-secondary: #6ee7b7;
+      --accent: #10b981;
+      --accent-2: #06b6d4;
+      --accent-glow: rgba(16, 185, 129, 0.38);
+      --gold: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+    .bg-app { background-color: var(--bg-primary); }
+    .bg-sec { background-color: var(--bg-secondary); }
+    .bg-card { background-color: var(--bg-card); }
+    .bg-card:hover { background-color: var(--bg-card-hover); }
+    .border-app { border-color: var(--border-color); }
+    .text-sec { color: var(--text-secondary); }
+    .accent-grad {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .accent-text {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .accent-shadow {
+      box-shadow: 0 8px 28px -6px var(--accent-glow);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* Smooth card animations */
+    .video-card {
+      transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+    }
+    .video-card:hover {
+      transform: translateY(-3px);
+    }
+    .video-card:hover .play-overlay {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .play-overlay {
+      opacity: 0;
+      transform: scale(0.9);
+      transition: all 0.22s ease;
+    }
+
+    /* Visualizer & Reels */
+    .reel-container {
+      scroll-snap-type: y mandatory;
+    }
+    .reel-item {
+      scroll-snap-align: start;
+    }
+
+    /* Toast Notification */
+    #toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-anim { animation: slideUp 0.25s ease-out; }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Custom Range Input */
+    input[type="range"].reminds-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].reminds-slider::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.22);
+    }
+    input[type="range"].reminds-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: -4.5px;
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    /* Pulsing badge */
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .pulse-soft { animation: softPulse 2s infinite ease-in-out; }
+  </style>
+</head>
+<body class="bg-app min-h-screen flex flex-col">
+
+  <!-- TOP NAVBAR -->
+  <header class="sticky top-0 z-40 h-16 bg-sec/95 backdrop-blur-md border-b border-app px-3 sm:px-6 flex items-center justify-between gap-3">
+    <!-- Left: Hamburger + Brand -->
+    <div class="flex items-center gap-3 shrink-0">
+      <button id="sidebar-toggle" class="p-2 rounded-xl hover:bg-white/10 transition text-lg" aria-label="Toggle Sidebar">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <a href="#" onclick="switchView('home'); return false;" class="flex items-center gap-2 group">
+        <div class="w-9 h-9 rounded-xl accent-grad flex items-center justify-center accent-shadow">
+          <i class="fa-solid fa-wave-square text-white text-sm"></i>
+        </div>
+        <div class="leading-none">
+          <span class="font-display font-bold text-xl tracking-tight">muse</span>
+          <span class="hidden sm:block text-[10px] text-sec tracking-widest uppercase">Reminds Engine</span>
+        </div>
+      </a>
+    </div>
+
+    <!-- Center: Real-time Search -->
+    <div class="flex-1 max-w-2xl mx-2">
+      <div class="relative flex items-center">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-sec text-sm pointer-events-none"></i>
+        <input
+          id="global-search"
+          type="text"
+          placeholder="Search 5,000 videos, 1,000 channels, genres..."
+          class="w-full bg-card border border-app rounded-full pl-10 pr-20 py-2 text-sm focus:outline-none focus:border-[var(--accent)] transition placeholder:text-zinc-500"
+        />
+        <button id="clear-search" class="hidden absolute right-12 text-xs text-sec hover:text-white px-2 py-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <span id="search-count-badge" class="hidden sm:inline-block absolute right-3 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-sec">5,000</span>
+      </div>
+    </div>
+
+    <!-- Right: Theme Switcher, Upload, Tokens -->
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Multi-Theme Switcher -->
+      <div class="hidden md:flex items-center gap-1 bg-card border border-app rounded-full p-1" title="Switch Theme">
+        <button onclick="setTheme('obsidian')" class="w-5 h-5 rounded-full bg-purple-500 border-2 border-white/60 hover:scale-110 transition" title="Obsidian Dark"></button>
+        <button onclick="setTheme('crimson')" class="w-5 h-5 rounded-full bg-rose-500 border border-white/20 hover:scale-110 transition" title="Neon Crimson"></button>
+        <button onclick="setTheme('gold')" class="w-5 h-5 rounded-full bg-amber-500 border border-white/20 hover:scale-110 transition" title="Midnight Gold"></button>
+        <button onclick="setTheme('emerald')" class="w-5 h-5 rounded-full bg-emerald-500 border border-white/20 hover:scale-110 transition" title="Emerald"></button>
+      </div>
+
+      <!-- Upload Button -->
+      <button onclick="openUploadModal()" class="flex items-center gap-2 px-3 py-2 rounded-full bg-card border border-app hover:border-[var(--accent)] transition text-xs sm:text-sm font-medium">
+        <i class="fa-solid fa-cloud-arrow-up text-[var(--accent)]"></i>
+        <span class="hidden sm:inline">Upload</span>
+      </button>
+
+      <!-- Token Balance Pill -->
+      <button onclick="openWalletModal()" class="flex items-center gap-2 px-3 py-2 rounded-full accent-grad text-white text-xs sm:text-sm font-semibold accent-shadow hover:brightness-110 transition">
+        <i class="fa-solid fa-coins text-amber-200"></i>
+        <span id="nav-token-balance">20</span>
+        <span class="hidden sm:inline text-white/80 text-xs">Tokens</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN SHELL -->
+  <div class="flex flex-1 min-h-[calc(100vh-4rem)] relative">
+
+    <!-- LEFT SIDEBAR NAVIGATION -->
+    <aside id="left-sidebar" class="w-60 shrink-0 bg-sec border-r border-app flex flex-col justify-between p-3 transition-all duration-200 z-30 md:sticky md:top-16 md:h-[calc(100vh-4rem)] overflow-y-auto fixed inset-y-0 left-0 top-16 -translate-x-full md:translate-x-0">
+      <div class="space-y-1">
+        <p class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-sec">Discover</p>
+        <button data-nav="home" onclick="switchView('home')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/5 text-left">
+          <i class="fa-solid fa-house w-5 text-center"></i> Home
+        </button>
+        <button data-nav="music_video" onclick="switchView('music_video')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/5 text-left">
+          <i class="fa-solid fa-music w-5 text-center"></i> Music Videos
+        </button>
+        <button data-nav="reels" onclick="switchView('reels')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/5 text-left">
+          <i class="fa-solid fa-bolt w-5 text-center"></i> Reels <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-400 font-bold">9:16</span>
+        </button>
+        <button data-nav="trailer" onclick="switchView('trailer')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/5 text-left">
+          <i class="fa-solid fa-film w-5 text-center"></i> Trailers & Teasers
+        </button>
+
+        <div class="my-3 border-t border-app"></div>
+        <p class="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-sec">Catalog & Studio</p>
+        <button data-nav="channels" onclick="switchView('channels')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/5 text-left">
+          <i class="fa-solid fa-users-viewfinder w-5 text-center"></i> Channels
+          <span class="ml-auto text-[10px] text-sec font-semibold">1,000</span>
+        </button>
+        <button onclick="openUploadModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/5 text-left">
+          <i class="fa-solid fa-square-plus w-5 text-center text-[var(--accent)]"></i> Upload Studio
+        </button>
+        <button onclick="openWalletModal()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/5 text-left">
+          <i class="fa-solid fa-wallet w-5 text-center text-amber-400"></i> My Tokens / Buy
+        </button>
+
+        <!-- Mobile Theme Switcher inside Sidebar -->
+        <div class="md:hidden pt-4 px-3">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-sec mb-2">Theme</p>
+          <div class="flex items-center gap-2">
+            <button onclick="setTheme('obsidian')" class="w-6 h-6 rounded-full bg-purple-500 border border-white/40"></button>
+            <button onclick="setTheme('crimson')" class="w-6 h-6 rounded-full bg-rose-500 border border-white/40"></button>
+            <button onclick="setTheme('gold')" class="w-6 h-6 rounded-full bg-amber-500 border border-white/40"></button>
+            <button onclick="setTheme('emerald')" class="w-6 h-6 rounded-full bg-emerald-500 border border-white/40"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Platform Stats Card -->
+      <div class="mt-4 p-3 rounded-2xl bg-card border border-app text-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-sec">Total Videos</span>
+          <span id="stat-total-videos" class="font-bold">5,000</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sec">Verified Channels</span>
+          <span class="font-bold">1,000</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sec">Unlocked VIP</span>
+          <span id="stat-unlocked-count" class="font-bold text-amber-400">0</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 min-w-0 p-3 sm:p-5 lg:p-6">
+
+      <!-- 1. FEED VIEW (Home / Music Videos / Trailers) -->
+      <section id="view-feed" class="space-y-5">
+        <!-- Hero Banner (only shown on Home with no search) -->
+        <div id="hero-banner" class="relative rounded-3xl overflow-hidden border border-app p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6" style="background: linear-gradient(125deg, #1a0b2e 0%, #2d113f 45%, #09090b 100%);">
+          <div class="space-y-3 max-w-xl relative z-10">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 backdrop-blur border border-white/15">
+              <i class="fa-solid fa-sparkles text-amber-400"></i> Featured Premiere • Reminds Player
+            </span>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold leading-tight">Stream 5,000 Music Videos, Reels & Teasers.</h1>
+            <p class="text-sm text-zinc-300">Experience the custom <strong>Reminds</strong> audio-reactive player, upload your own videos, comment in real time, and unlock exclusive VIP drops with Tokens.</p>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button onclick="openVideo(0)" class="px-5 py-2.5 rounded-full accent-grad text-white text-sm font-semibold accent-shadow hover:brightness-110 transition flex items-center gap-2">
+                <i class="fa-solid fa-play"></i> Watch Now
+              </button>
+              <button onclick="openUploadModal()" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-sm font-semibold transition flex items-center gap-2">
+                <i class="fa-solid fa-upload"></i> Upload Video
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 text-center shrink-0 z-10">
+            <div class="px-4 py-3 rounded-2xl bg-black/40 backdrop-blur border border-white/10">
+              <div class="font-display text-2xl font-bold accent-text">1,000</div>
+              <div class="text-[11px] text-zinc-400 uppercase tracking-wider">Channels</div>
+            </div>
+            <div class="px-4 py-3 rounded-2xl bg-black/40 backdrop-blur border border-white/10">
+              <div class="font-display text-2xl font-bold text-amber-400">5,000</div>
+              <div class="text-[11px] text-zinc-400 uppercase tracking-wider">Videos</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button onclick="setFilter('all')" data-filter="all" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold border border-app bg-card whitespace-nowrap transition">All</button>
+          <button onclick="setFilter('Music Video')" data-filter="Music Video" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold border border-app bg-card whitespace-nowrap transition">Music Videos</button>
+          <button onclick="setFilter('Reel')" data-filter="Reel" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold border border-app bg-card whitespace-nowrap transition">Reels</button>
+          <button onclick="setFilter('Trailer')" data-filter="Trailer" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold border border-app bg-card whitespace-nowrap transition">Trailers</button>
+          <button onclick="setFilter('Teaser')" data-filter="Teaser" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold border border-app bg-card whitespace-nowrap transition">Teasers</button>
+          <button onclick="setFilter('free')" data-filter="free" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold border border-app bg-card whitespace-nowrap transition">Free</button>
+          <button onclick="setFilter('premium')" data-filter="premium" class="filter-pill px-4 py-1.5 rounded-full text-xs font-semibold border border-amber-500/40 text-amber-400 bg-amber-500/10 whitespace-nowrap transition">
+            <i class="fa-solid fa-crown mr-1"></i> Premium
+          </button>
+        </div>
+
+        <!-- Results Header -->
+        <div class="flex items-center justify-between">
+          <h2 id="feed-heading" class="font-display text-lg font-bold">Trending on muse</h2>
+          <span id="feed-subtitle" class="text-xs text-sec">Showing 24 of 5,000 videos</span>
+        </div>
+
+        <!-- Video Grid -->
+        <div id="video-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
+
+        <!-- Load More -->
+        <div class="flex justify-center pt-4 pb-8">
+          <button id="load-more-btn" onclick="loadMoreVideos()" class="px-6 py-2.5 rounded-full bg-card border border-app hover:border-[var(--accent)] text-sm font-semibold transition flex items-center gap-2">
+            <i class="fa-solid fa-rotate"></i> Load More Videos
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. PLAYER VIEW ("Reminds" Custom Player + LEFT Suggestions Rail + Comments) -->
+      <section id="view-player" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <button onclick="switchView('home')" class="inline-flex items-center gap-2 text-sm text-sec hover:text-white transition">
+            <i class="fa-solid fa-arrow-left"></i> Back to Feed
+          </button>
+          <div class="flex items-center gap-2">
+            <span class="text-xs px-2.5 py-1 rounded-full bg-white/10 font-semibold text-sec">
+              <i class="fa-solid fa-wave-square text-[var(--accent)] mr-1"></i> Reminds Player v3.0
+            </span>
+          </div>
+        </div>
+
+        <!-- Grid: LEFT Video Suggestion Rail + RIGHT Main Player & Comments -->
+        <div id="player-layout-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+          <!-- LEFT VIDEO SUGGESTIONS RAIL -->
+          <div id="player-suggestions-col" class="lg:col-span-4 xl:col-span-3 order-2 lg:order-1 bg-sec border border-app rounded-2xl p-3 flex flex-col max-h-[82vh]">
+            <div class="flex items-center justify-between mb-2 px-1">
+              <h3 class="font-display font-bold text-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-list-ul text-[var(--accent)]"></i> Up Next Suggestions
+              </h3>
+              <span class="text-[10px] text-sec font-semibold">5,000 catalog</span>
+            </div>
+            <div id="suggestions-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+          </div>
+
+          <!-- MAIN PLAYER + INFO + COMMENTS -->
+          <div id="player-main-col" class="lg:col-span-8 xl:col-span-9 order-1 lg:order-2 space-y-4">
+
+            <!-- THE "REMINDS" VIDEO PLAYER -->
+            <div id="reminds-player-wrapper" class="relative rounded-2xl overflow-hidden bg-black border border-app shadow-2xl select-none group">
+              <!-- Video Element (for uploaded local videos) -->
+              <video id="reminds-video-el" class="w-full aspect-video object-contain bg-black hidden" playsinline></video>
+
+              <!-- High-Definition Visualizer Canvas (for catalog videos + audio reactive mood) -->
+              <div id="reminds-stage" class="relative w-full aspect-video overflow-hidden flex items-center justify-center">
+                <canvas id="reminds-canvas" class="w-full h-full block"></canvas>
+                <!-- Subtle Brand Watermark -->
+                <div class="absolute top-4 left-4 flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur border border-white/10 pointer-events-none">
+                  <span class="w-2 h-2 rounded-full bg-[var(--accent)] pulse-soft"></span>
+                  <span class="text-[11px] font-display font-bold tracking-wider uppercase">Reminds</span>
+                  <span id="player-quality-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-white/15">4K</span>
+                </div>
+                <!-- Center Song Info Overlay (when catalog item) -->
+                <div id="stage-overlay-info" class="absolute inset-x-0 bottom-24 text-center px-4 pointer-events-none transition-opacity duration-300">
+                  <p id="stage-genre" class="text-xs uppercase tracking-[0.25em] text-white/70 font-semibold mb-1"></p>
+                  <h2 id="stage-title" class="font-display text-2xl sm:text-4xl font-bold drop-shadow-lg"></h2>
+                  <p id="stage-artist" class="text-sm text-white/80 mt-1"></p>
+                </div>
+              </div>
+
+              <!-- PREMIUM LOCK / PAYWALL OVERLAY -->
+              <div id="player-lock-overlay" class="hidden absolute inset-0 z-30 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center text-center p-6">
+                <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center mb-4">
+                  <i class="fa-solid fa-crown text-amber-400 text-2xl"></i>
+                </div>
+                <h3 class="font-display text-2xl font-bold mb-1">Premium Release Locked</h3>
+                <p class="text-sm text-zinc-300 max-w-md mb-5">This exclusive music release requires token access to stream in the Reminds player.</p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                  <button id="unlock-video-btn" onclick="unlockCurrentVideo()" class="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-black font-bold text-sm hover:brightness-110 transition flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-unlock-keyhole"></i> Unlock for <span id="lock-token-price">50</span> Tokens
+                  </button>
+                  <button onclick="openWalletModal()" class="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-sm font-semibold transition">
+                    Buy More Tokens
+                  </button>
+                </div>
+                <p class="text-xs text-zinc-400 mt-4">Your Balance: <span id="lock-user-balance" class="text-amber-400 font-bold">20</span> Tokens</p>
+              </div>
+
+              <!-- REMINDS CUSTOM CONTROLS BAR -->
+              <div class="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent pt-10 pb-3 px-4 space-y-2">
+                <!-- Seek Bar -->
+                <div class="flex items-center gap-3">
+                  <span id="player-current-time" class="text-[11px] font-mono text-zinc-300 w-10 text-right">0:00</span>
+                  <input id="player-seek" type="range" min="0" max="100" value="0" step="0.1" class="reminds-slider flex-1" />
+                  <span id="player-duration" class="text-[11px] font-mono text-zinc-300 w-10">3:42</span>
+                </div>
+
+                <!-- Control Buttons Row -->
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-2 sm:gap-3">
+                    <button id="btn-play-pause" onclick="togglePlay()" class="w-9 h-9 rounded-full accent-grad flex items-center justify-center text-white hover:scale-105 transition" title="Play/Pause">
+                      <i id="icon-play-pause" class="fa-solid fa-play text-sm ml-0.5"></i>
+                    </button>
+                    <button onclick="playAdjacentVideo(-1)" class="p-2 text-zinc-300 hover:text-white transition" title="Previous">
+                      <i class="fa-solid fa-backward-step"></i>
+                    </button>
+                    <button onclick="playAdjacentVideo(1)" class="p-2 text-zinc-300 hover:text-white transition" title="Next">
+                      <i class="fa-solid fa-forward-step"></i>
+                    </button>
+                    <!-- Volume -->
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="toggleMute()" class="p-1.5 text-zinc-300 hover:text-white" title="Mute/Unmute">
+                        <i id="icon-volume" class="fa-solid fa-volume-high text-sm"></i>
+                      </button>
+                      <input id="player-volume" type="range" min="0" max="1" step="0.05" value="0.7" class="reminds-slider w-16 sm:w-20" />
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <!-- Remind Me / Mood Pulse Toggle -->
+                    <button id="btn-mood-audio" onclick="toggleSynthAudio()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-semibold flex items-center gap-1.5 transition" title="Toggle Ambient Beat Synth">
+                      <i class="fa-solid fa-wand-magic-sparkles text-[var(--accent)]"></i>
+                      <span class="hidden sm:inline">Mood Beat</span>
+                    </button>
+                    <!-- Loop -->
+                    <button id="btn-loop" onclick="toggleLoop()" class="p-2 text-zinc-300 hover:text-white transition" title="Loop/Repeat">
+                      <i class="fa-solid fa-repeat text-sm"></i>
+                    </button>
+                    <!-- Speed Selector -->
+                    <select id="player-speed" onchange="changeSpeed(this.value)" class="bg-white/10 text-white text-[11px] rounded-lg px-2 py-1 border border-white/15 focus:outline-none">
+                      <option value="0.5" class="bg-zinc-900">0.5x</option>
+                      <option value="1" selected class="bg-zinc-900">1x</option>
+                      <option value="1.25" class="bg-zinc-900">1.25x</option>
+                      <option value="1.5" class="bg-zinc-900">1.5x</option>
+                      <option value="2" class="bg-zinc-900">2x</option>
+                    </select>
+                    <!-- Quality Selector -->
+                    <select id="player-quality" onchange="changeQuality(this.value)" class="bg-white/10 text-white text-[11px] rounded-lg px-2 py-1 border border-white/15 focus:outline-none hidden sm:block">
+                      <option value="4K" selected class="bg-zinc-900">4K</option>
+                      <option value="1080p" class="bg-zinc-900">1080p</option>
+                      <option value="720p" class="bg-zinc-900">720p</option>
+                    </select>
+                    <!-- Theater Mode -->
+                    <button onclick="toggleTheater()" class="p-2 text-zinc-300 hover:text-white transition hidden lg:inline-block" title="Theater Mode">
+                      <i class="fa-solid fa-clapperboard text-sm"></i>
+                    </button>
+                    <!-- Fullscreen -->
+                    <button onclick="toggleFullscreen()" class="p-2 text-zinc-300 hover:text-white transition" title="Fullscreen">
+                      <i class="fa-solid fa-expand text-sm"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Video Details & Actions -->
+            <div class="bg-sec border border-app rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span id="detail-type" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[var(--accent)]/20 text-[var(--accent)]">Music Video</span>
+                    <span id="detail-access-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Free</span>
+                  </div>
+                  <h1 id="detail-title" class="font-display text-xl sm:text-2xl font-bold"></h1>
+                  <p id="detail-meta" class="text-xs text-sec"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="btn-like-video" onclick="likeCurrentVideo()" class="px-4 py-2 rounded-full bg-card border border-app hover:border-[var(--accent)] text-sm font-medium flex items-center gap-2 transition">
+                    <i class="fa-regular fa-heart"></i> <span id="detail-likes">12K</span>
+                  </button>
+                  <button onclick="shareCurrentVideo()" class="px-4 py-2 rounded-full bg-card border border-app hover:border-white/30 text-sm font-medium flex items-center gap-2 transition">
+                    <i class="fa-solid fa-share-nodes"></i> Share
+                  </button>
+                </div>
+              </div>
+
+              <!-- Channel Bar -->
+              <div class="flex items-center justify-between pt-3 border-t border-app">
+                <div class="flex items-center gap-3">
+                  <div id="detail-channel-avatar" class="w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-white text-sm"></div>
+                  <div>
+                    <div class="font-semibold text-sm flex items-center gap-1.5">
+                      <span id="detail-channel-name"></span>
+                      <i class="fa-solid fa-circle-check text-[var(--accent)] text-xs"></i>
+                    </div>
+                    <div id="detail-channel-subs" class="text-xs text-sec"></div>
+                  </div>
+                </div>
+                <button id="btn-subscribe" onclick="toggleSubscribe()" class="px-5 py-2 rounded-full bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition">
+                  Subscribe
+                </button>
+              </div>
+              <p id="detail-description" class="text-sm text-sec leading-relaxed"></p>
+            </div>
+
+            <!-- INTERACTIVE COMMENTS SECTION -->
+            <div class="bg-sec border border-app rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-base flex items-center gap-2">
+                  <i class="fa-regular fa-comments text-[var(--accent)]"></i>
+                  Comments <span id="comment-count" class="text-xs text-sec font-normal">(0)</span>
+                </h3>
+              </div>
+
+              <!-- Post New Comment -->
+              <form onsubmit="postComment(event)" class="flex gap-3">
+                <div class="w-9 h-9 rounded-full accent-grad flex items-center justify-center font-bold text-xs shrink-0">U</div>
+                <div class="flex-1 flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="comment-input"
+                    type="text"
+                    required
+                    placeholder="Add a comment about this track..."
+                    class="flex-1 bg-card border border-app rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[var(--accent)] transition"
+                  />
+                  <button type="submit" class="px-5 py-2 rounded-xl accent-grad text-white text-sm font-semibold hover:brightness-110 transition shrink-0">
+                    Post
+                  </button>
+                </div>
+              </form>
+
+              <!-- Comments List -->
+              <div id="comments-list" class="space-y-3 pt-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. REELS VIEW (Vertical 9:16 Feed) -->
+      <section id="view-reels" class="hidden max-w-md mx-auto space-y-6 pb-10">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-2xl font-bold flex items-center gap-2">
+              <i class="fa-solid fa-bolt text-pink-500"></i> muse Reels
+            </h2>
+            <p class="text-xs text-sec">Vertical 9:16 music shorts & teasers</p>
+          </div>
+          <button onclick="loadMoreReels()" class="text-xs px-3 py-1.5 rounded-full bg-card border border-app hover:border-[var(--accent)]">
+            Refresh Reels
+          </button>
+        </div>
+        <div id="reels-feed" class="space-y-6"></div>
+      </section>
+
+      <!-- 4. CHANNELS DIRECTORY (1,000 Unique Channels) -->
+      <section id="view-channels" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-2xl font-bold">Verified Channels</h2>
+            <p class="text-xs text-sec">Explore all 1,000 artists, record labels, and teaser studios.</p>
+          </div>
+          <input id="channel-search" type="text" placeholder="Filter 1,000 channels..." class="bg-card border border-app rounded-full px-4 py-2 text-sm focus:outline-none focus:border-[var(--accent)] w-full sm:w-64" />
+        </div>
+        <div id="channels-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        <div class="flex justify-center pt-4">
+          <button id="load-more-channels-btn" onclick="loadMoreChannels()" class="px-6 py-2.5 rounded-full bg-card border border-app hover:border-[var(--accent)] text-sm font-semibold transition">
+            Load More Channels
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- UPLOAD STUDIO MODAL -->
+  <div id="upload-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-sec border border-app rounded-3xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-xl font-bold flex items-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-up text-[var(--accent)]"></i> Upload Studio
+          </h3>
+          <p class="text-xs text-sec">Publish a music video, reel, trailer, or teaser straight into Reminds.</p>
+        </div>
+        <button onclick="closeUploadModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleUploadSubmit(event)" class="space-y-4">
+        <!-- File Picker -->
+        <label class="block border-2 border-dashed border-app hover:border-[var(--accent)] rounded-2xl p-6 text-center cursor-pointer transition bg-card/50">
+          <input id="upload-file" type="file" accept="video/*" class="hidden" onchange="previewUploadFile(this)" />
+          <i class="fa-solid fa-film text-3xl text-[var(--accent)] mb-2"></i>
+          <p id="upload-file-label" class="text-sm font-medium">Click to choose a video file (MP4, WebM, MOV)</p>
+          <p class="text-xs text-sec mt-1">Or leave blank to publish with the Reminds HD visualizer</p>
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-sec block mb-1">Video Title *</label>
+            <input id="upload-title" type="text" required placeholder="e.g. Midnight Echoes" class="w-full bg-card border border-app rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-sec block mb-1">Channel / Artist *</label>
+            <input id="upload-channel" type="text" required placeholder="e.g. Studio Nova" class="w-full bg-card border border-app rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-sec block mb-1">Type</label>
+            <select id="upload-type" class="w-full bg-card border border-app rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
+              <option value="Music Video">Music Video</option>
+              <option value="Reel">Reel (9:16)</option>
+              <option value="Trailer">Trailer</option>
+              <option value="Teaser">Teaser</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-sec block mb-1">Genre</label>
+            <select id="upload-genre" class="w-full bg-card border border-app rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
+              <option>Pop</option><option>Hip-Hop</option><option>Electronic</option>
+              <option>R&B</option><option>Rock</option><option>Indie</option>
+              <option>Synthwave</option><option>Lo-Fi</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-sec block mb-1">Description</label>
+          <textarea id="upload-desc" rows="2" placeholder="Tell listeners about your release..." class="w-full bg-card border border-app rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"></textarea>
+        </div>
+
+        <!-- Access Type -->
+        <div class="p-3 rounded-2xl bg-card border border-app space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold">Access Control</span>
+            <div class="flex items-center gap-3 text-xs">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="upload-access" value="free" checked onchange="toggleUploadPrice(false)" /> Free
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer text-amber-400">
+                <input type="radio" name="upload-access" value="premium" onchange="toggleUploadPrice(true)" /> Premium (Token-Locked)
+              </label>
+            </div>
+          </div>
+          <div id="upload-price-wrap" class="hidden">
+            <label class="text-xs text-sec block mb-1">Token Price to Unlock</label>
+            <input id="upload-price" type="number" min="5" max="1000" value="50" class="w-full bg-sec border border-amber-500/40 rounded-xl px-3 py-2 text-sm focus:outline-none" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl accent-grad text-white font-bold text-sm accent-shadow hover:brightness-110 transition">
+          Publish to muse
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOKEN WALLET & CARD CHECKOUT MODAL -->
+  <div id="wallet-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-sec border border-app rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-xl font-bold flex items-center gap-2">
+            <i class="fa-solid fa-coins text-amber-400"></i> muse Token Wallet
+          </h3>
+          <p class="text-xs text-sec">Unlock exclusive songs, premieres, and VIP reels.</p>
+        </div>
+        <button onclick="closeWalletModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Current Balance Banner -->
+      <div class="p-4 rounded-2xl accent-grad flex items-center justify-between text-white">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-white/80 font-semibold">Current Balance</p>
+          <p class="font-display text-3xl font-bold"><span id="wallet-balance">20</span> Tokens</p>
+        </div>
+        <i class="fa-solid fa-gem text-4xl text-white/30"></i>
+      </div>
+
+      <!-- Step 1: Select Pack -->
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-sec mb-2">1. Choose Token Pack</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button type="button" onclick="selectTokenPack(100, 1.99, this)" class="pack-card p-4 rounded-2xl bg-card border-2 border-[var(--accent)] text-left transition">
+            <div class="font-display text-xl font-bold text-amber-400">100 Tokens</div>
+            <div class="text-xs text-sec mt-0.5">Starter Pack</div>
+            <div class="font-bold text-lg mt-2">$1.99</div>
+          </button>
+          <button type="button" onclick="selectTokenPack(500, 7.99, this)" class="pack-card p-4 rounded-2xl bg-card border-2 border-app hover:border-amber-400/60 text-left transition relative">
+            <span class="absolute top-2 right-2 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-black">Popular</span>
+            <div class="font-display text-xl font-bold text-amber-400">500 Tokens</div>
+            <div class="text-xs text-sec mt-0.5">Superfan Pack</div>
+            <div class="font-bold text-lg mt-2">$7.99</div>
+          </button>
+          <button type="button" onclick="selectTokenPack(1200, 14.99, this)" class="pack-card p-4 rounded-2xl bg-card border-2 border-app hover:border-amber-400/60 text-left transition">
+            <div class="font-display text-xl font-bold text-amber-400">1,200 Tokens</div>
+            <div class="text-xs text-sec mt-0.5">VIP Studio Pack</div>
+            <div class="font-bold text-lg mt-2">$14.99</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Simulated Credit/Debit Card Checkout -->
+      <form onsubmit="processCardCheckout(event)" class="space-y-3 pt-2 border-t border-app">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold uppercase tracking-wider text-sec">2. Card Checkout (Simulated)</p>
+          <div class="flex items-center gap-2 text-lg text-sec">
+            <i class="fa-brands fa-cc-visa"></i>
+            <i class="fa-brands fa-cc-mastercard"></i>
+            <i class="fa-brands fa-cc-amex"></i>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-sec block mb-1">Cardholder Name</label>
+          <input id="card-name" type="text" required placeholder="Alex Rivera" class="w-full bg-card border border-app rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" />
+        </div>
+        <div>
+          <label class="text-xs text-sec block mb-1">Card Number</label>
+          <input id="card-number" type="text" required maxlength="19" placeholder="4242 4242 4242 4242" oninput="formatCardNumber(this)" class="w-full bg-card border border-app rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-[var(--accent)]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-sec block mb-1">Expiry (MM/YY)</label>
+            <input id="card-expiry" type="text" required maxlength="5" placeholder="08/29" oninput="formatExpiry(this)" class="w-full bg-card border border-app rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-[var(--accent)]" />
+          </div>
+          <div>
+            <label class="text-xs text-sec block mb-1">CVV</label>
+            <input id="card-cvv" type="text" required maxlength="4" placeholder="123" class="w-full bg-card border border-app rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-[var(--accent)]" />
+          </div>
+        </div>
+
+        <button id="checkout-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-bold text-sm hover:brightness-110 transition flex items-center justify-center gap-2 mt-2">
+          <i class="fa-solid fa-lock"></i> Pay <span id="checkout-price">$1.99</span> & Add <span id="checkout-tokens">100</span> Tokens
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notifications Container -->
+  <div id="toast-container"></div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & PROCEDURAL CATALOG (1,000 CHANNELS & 5,000 VIDEOS)
+    // =========================================================================
+    const GENRES = ['Pop', 'Hip-Hop', 'Electronic', 'R&B', 'Rock', 'Indie', 'Synthwave', 'Lo-Fi', 'Trap', 'Afrobeats'];
+    const TYPES = ['Music Video', 'Music Video', 'Music Video', 'Reel', 'Trailer', 'Teaser'];
+    const FIRST_WORDS = ['Neon', 'Midnight', 'Velvet', 'Cyber', 'Echo', 'Solar', 'Crimson', 'Lunar', 'Golden', 'Electric', 'Phantom', 'Aurora', 'Pulse', 'Nova', 'Mirage', 'Silent', 'Wild', 'Infinite', 'Dream', 'Prism'];
+    const SECOND_WORDS = ['Echoes', 'Pulse', 'Skyline', 'Drift', 'Hearts', 'Shadows', 'Horizon', 'Lights', 'Rhythm', 'Waves', 'Memories', 'Afterglow', 'Miracle', 'Gravity', 'Reign', 'Vibes', 'Odyssey', 'Storm', 'Whisper', 'Frequencies'];
+    const ARTIST_PREFIX = ['DJ', 'Lil', 'The', 'Studio', 'Club', 'Aether', 'Kora', 'Vex', 'Sora', 'Nyx', 'Zane', 'Maya', 'Kai', 'Lina', 'Orion', 'Rami', 'Sami', 'Tara', 'Juno', 'Enzo'];
+    const ARTIST_SUFFIX = ['Beats', 'Records', 'Sound', 'Official', 'Music', 'Collective', 'Vibe', 'Lab', 'Live', 'HD', 'Productions', 'Audio', 'Wave', 'Sessions', 'Vision'];
+    const GRADIENTS = [
+      ['#4c1d95', '#be185d'], ['#0f172a', '#2563eb'], ['#7f1d1d', '#f59e0b'],
+      ['#064e3b', '#0891b2'], ['#312e81', '#a855f7'], ['#581c87', '#ec4899'],
+      ['#1e293b', '#e11d48'], ['#3f3f46', '#f97316'], ['#042f2e', '#10b981'],
+      ['#172554', '#06b6d4']
+    ];
+
+    // Deterministic seeded PRNG for fast, repeatable generation
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    const rand = mulberry32(20261219);
+
+    // Generate 1,000 Unique Channels
+    const CHANNELS = Array.from({ length: 1000 }, (_, i) => {
+      const p = ARTIST_PREFIX[i % ARTIST_PREFIX.length];
+      const s = ARTIST_SUFFIX[Math.floor(i / ARTIST_PREFIX.length) % ARTIST_SUFFIX.length];
+      const g = GRADIENTS[i % GRADIENTS.length];
+      const subsK = Math.floor(rand() * 9800) + 12;
+      return {
+        id: i,
+        name: `${p} ${s}${i >= 300 ? ' ' + (i - 299) : ''}`,
+        initials: (p[0] + s[0]).toUpperCase(),
+        subs: subsK >= 1000 ? (subsK / 1000).toFixed(1) + 'M' : subsK + 'K',
+        grad: g,
+        verified: true
+      };
+    });
+
+    // Generate 5,000 Unique Videos (Music Videos, Reels, Trailers, Teasers)
+    let VIDEOS = Array.from({ length: 5000 }, (_, i) => {
+      const ch = CHANNELS[Math.floor(rand() * CHANNELS.length)];
+      const type = TYPES[Math.floor(rand() * TYPES.length)];
+      const genre = GENRES[Math.floor(rand() * GENRES.length)];
+      const w1 = FIRST_WORDS[Math.floor(rand() * FIRST_WORDS.length)];
+      const w2 = SECOND_WORDS[Math.floor(rand() * SECOND_WORDS.length)];
+      const tag = type === 'Trailer' ? ' (Official Trailer)' : type === 'Teaser' ? ' (Teaser)' : type === 'Reel' ? ' #Reel' : '';
+      const durSec = type === 'Reel' ? Math.floor(rand() * 45) + 15 : type === 'Teaser' ? Math.floor(rand() * 40) + 25 : Math.floor(rand() * 190) + 140;
+      const isPremium = (i % 7 === 0) && i > 0;
+      const views = Math.floor(rand() * 4900000) + 1500;
+      return {
+        id: i,
+        title: `${w1} ${w2}${tag}`,
+        channelId: ch.id,
+        channelName: ch.name,
+        channelInitials: ch.initials,
+        channelSubs: ch.subs,
+        type,
+        genre,
+        durationSec: durSec,
+        duration: formatTime(durSec),
+        views,
+        viewsFormatted: formatCount(views),
+        likes: Math.floor(views * (0.04 + rand() * 0.08)),
+        isPremium,
+        tokenCost: isPremium ? [20, 35, 50, 75, 100][i % 5] : 0,
+        grad: GRADIENTS[i % GRADIENTS.length],
+        description: `Official ${type.toLowerCase()} by ${ch.name}. Produced in ultra-crisp 4K spatial audio and optimized for the Reminds Visualizer Engine. Genre: ${genre}.`,
+        localUrl: null
+      };
+    });
+
+    // App State (persisted where helpful)
+    let state = {
+      tokens: parseInt(localStorage.getItem('muse_tokens') || '20', 10),
+      unlockedIds: new Set(JSON.parse(localStorage.getItem('muse_unlocked') || '[]')),
+      subscribedIds: new Set(JSON.parse(localStorage.getItem('muse_subs') || '[]')),
+      comments: JSON.parse(localStorage.getItem('muse_comments') || '{}'),
+      currentView: 'home',
+      currentFilter: 'all',
+      searchQuery: '',
+      feedLimit: 24,
+      channelsLimit: 24,
+      reelsOffset: 0,
+      currentVideoId: 0,
+      selectedPack: { tokens: 100, price: 1.99 },
+      isPlaying: false,
+      currentTime: 0,
+      isMuted: false,
+      isLoop: false,
+      theaterMode: false,
+      synthEnabled: false
+    };
+
+    function saveState() {
+      localStorage.setItem('muse_tokens', state.tokens.toString());
+      localStorage.setItem('muse_unlocked', JSON.stringify([...state.unlockedIds]));
+      localStorage.setItem('muse_subs', JSON.stringify([...state.subscribedIds]));
+      localStorage.setItem('muse_comments', JSON.stringify(state.comments));
+      updateBalancesUI();
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+    function formatCount(n) {
+      if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+      return n.toString();
+    }
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-zinc-800 border border-white/15';
+      el.className = `toast-anim px-4 py-3 rounded-2xl text-white text-xs sm:text-sm font-medium shadow-2xl flex items-center gap-2 ${colors}`;
+      el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-bell'}"></i> ${msg}`;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    // =========================================================================
+    // 2. THEME & NAVIGATION
+    // =========================================================================
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('muse_theme', theme);
+      showToast(`Theme switched to ${theme.toUpperCase()}`);
+    }
+
+    document.getElementById('sidebar-toggle').addEventListener('click', () => {
+      const sb = document.getElementById('left-sidebar');
+      sb.classList.toggle('-translate-x-full');
+    });
+
+    function switchView(view) {
+      state.currentView = view;
+      // Close mobile sidebar
+      document.getElementById('left-sidebar').classList.add('-translate-x-full');
+
+      document.getElementById('view-feed').classList.add('hidden');
+      document.getElementById('view-player').classList.add('hidden');
+      document.getElementById('view-reels').classList.add('hidden');
+      document.getElementById('view-channels').classList.add('hidden');
+
+      // Active nav styling
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-white/10', 'text-white');
+        if (btn.dataset.nav === view) btn.classList.add('bg-white/10', 'text-white');
+      });
+
+      if (view === 'home' || view === 'music_video' || view === 'trailer') {
+        document.getElementById('view-feed').classList.remove('hidden');
+        document.getElementById('hero-banner').classList.toggle('hidden', view !== 'home' || state.searchQuery.length > 0);
+        state.currentFilter = view === 'music_video' ? 'Music Video' : view === 'trailer' ? 'Trailer' : 'all';
+        state.feedLimit = 24;
+        renderFeed();
+      } else if (view === 'player') {
+        document.getElementById('view-player').classList.remove('hidden');
+      } else if (view === 'reels') {
+        document.getElementById('view-reels').classList.remove('hidden');
+        renderReels();
+      } else if (view === 'channels') {
+        document.getElementById('view-channels').classList.remove('hidden');
+        renderChannels();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 3. SEARCH, FILTERING & VIDEO GRID
+    // =========================================================================
+    const searchInput = document.getElementById('global-search');
+    const clearSearchBtn = document.getElementById('clear-search');
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value.trim().toLowerCase();
+      clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      state.feedLimit = 24;
+      if (state.currentView !== 'home') switchView('home');
+      else renderFeed();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      state.searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      renderFeed();
+    });
+
+    function setFilter(filter) {
+      state.currentFilter = filter;
+      state.feedLimit = 24;
+      renderFeed();
+    }
+
+    function getFilteredVideos() {
+      return VIDEOS.filter(v => {
+        if (state.currentFilter === 'free' && v.isPremium) return false;
+        if (state.currentFilter === 'premium' && !v.isPremium) return false;
+        if (!['all', 'free', 'premium'].includes(state.currentFilter) && v.type !== state.currentFilter) return false;
+        if (state.searchQuery) {
+          const q = state.searchQuery;
+          return v.title.toLowerCase().includes(q) || v.channelName.toLowerCase().includes(q) || v.genre.toLowerCase().includes(q);
+        }
+        return true;
+      });
+    }
+
+    function renderFeed() {
+      // Update filter pills UI
+      document.querySelectorAll('.filter-pill').forEach(pill => {
+        const isActive = pill.dataset.filter === state.currentFilter;
+        pill.classList.toggle('accent-grad', isActive);
+        pill.classList.toggle('text-white', isActive);
+      });
+
+      const list = getFilteredVideos();
+      const slice = list.slice(0, state.feedLimit);
+      document.getElementById('search-count-badge').textContent = list.length.toLocaleString();
+      document.getElementById('feed-subtitle').textContent = `Showing ${slice.length} of ${list.length.toLocaleString()} videos`;
+      document.getElementById('feed-heading').textContent = state.searchQuery ? `Results for "${state.searchQuery}"` : state.currentFilter === 'all' ? 'Trending on muse' : `${state.currentFilter} Collection`;
+
+      const grid = document.getElementById('video-grid');
+      grid.innerHTML = slice.map(v => {
+        const unlocked = !v.isPremium || state.unlockedIds.has(v.id);
+        return `
+          <div onclick="openVideo(${v.id})" class="video-card bg-card border border-app rounded-2xl overflow-hidden cursor-pointer flex flex-col">
+            <div class="relative aspect-video w-full overflow-hidden" style="background: linear-gradient(135deg, ${v.grad[0]}, ${v.grad[1]});">
+              <!-- Decorative wave bars -->
+              <div class="absolute inset-0 flex items-center justify-center gap-1 opacity-30">
+                <div class="w-1.5 h-8 bg-white rounded-full"></div>
+                <div class="w-1.5 h-16 bg-white rounded-full"></div>
+                <div class="w-1.5 h-10 bg-white rounded-full"></div>
+                <div class="w-1.5 h-20 bg-white rounded-full"></div>
+                <div class="w-1.5 h-12 bg-white rounded-full"></div>
+              </div>
+              <!-- Play Hover Overlay -->
+              <div class="play-overlay absolute inset-0 bg-black/40 flex items-center justify-center">
+                <div class="w-12 h-12 rounded-full accent-grad flex items-center justify-center text-white shadow-xl">
+                  <i class="fa-solid ${unlocked ? 'fa-play ml-0.5' : 'fa-lock'}"></i>
+                </div>
+              </div>
+              <!-- Type Badge -->
+              <span class="absolute top-2.5 left-2.5 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-black/60 backdrop-blur text-white">
+                ${v.type}
+              </span>
+              <!-- Premium / Free Badge -->
+              ${v.isPremium && !state.unlockedIds.has(v.id)
+                ? `<span class="absolute top-2.5 right-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-black flex items-center gap-1"><i class="fa-solid fa-crown"></i> ${v.tokenCost}</span>`
+                : v.isPremium
+                ? `<span class="absolute top-2.5 right-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-black"><i class="fa-solid fa-unlock"></i> VIP</span>`
+                : ''}
+              <!-- Duration -->
+              <span class="absolute bottom-2 right-2 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-black/75 text-white">${v.duration}</span>
+            </div>
+            <div class="p-3.5 flex gap-3 items-start flex-1">
+              <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-white" style="background: linear-gradient(135deg, ${v.grad[1]}, ${v.grad[0]});">${v.channelInitials}</div>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-semibold text-sm line-clamp-1 leading-snug">${v.title}</h3>
+                <p class="text-xs text-sec mt-0.5 truncate">${v.channelName} <i class="fa-solid fa-circle-check text-[10px] text-[var(--accent)] ml-0.5"></i></p>
+                <p class="text-[11px] text-sec mt-1">${v.viewsFormatted} views • ${v.genre}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('load-more-btn').classList.toggle('hidden', slice.length >= list.length);
+    }
+
+    function loadMoreVideos() {
+      state.feedLimit += 24;
+      renderFeed();
+    }
+
+    // =========================================================================
+    // 4. "REMINDS" CUSTOM VIDEO PLAYER & AUDIO-REACTIVE CANVAS
+    // =========================================================================
+    const videoEl = document.getElementById('reminds-video-el');
+    const stageEl = document.getElementById('reminds-stage');
+    const canvas = document.getElementById('reminds-canvas');
+    const ctx = canvas.getContext('2d');
+    let animFrame = null;
+    let progressTimer = null;
+    let audioCtx = null;
+    let beatInterval = null;
+
+    function resizeCanvas() {
+      const rect = stageEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function openVideo(id) {
+      const v = VIDEOS.find(x => x.id === id);
+      if (!v) return;
+      state.currentVideoId = v.id;
+      state.currentTime = 0;
+      state.isPlaying = false;
+      stopSynthBeat();
+
+      switchView('player');
+      resizeCanvas();
+
+      // Update details
+      document.getElementById('detail-title').textContent = v.title;
+      document.getElementById('detail-type').textContent = v.type;
+      document.getElementById('detail-meta').textContent = `${v.viewsFormatted} views • ${v.genre} • Released 2026`;
+      document.getElementById('detail-likes').textContent = formatCount(v.likes);
+      document.getElementById('detail-channel-name').textContent = v.channelName;
+      document.getElementById('detail-channel-subs').textContent = `${v.channelSubs} subscribers`;
+      document.getElementById('detail-description').textContent = v.description;
+      const av = document.getElementById('detail-channel-avatar');
+      av.textContent = v.channelInitials;
+      av.style.background = `linear-gradient(135deg, ${v.grad[0]}, ${v.grad[1]})`;
+
+      // Stage overlay
+      document.getElementById('stage-genre').textContent = `${v.genre} • ${v.type}`;
+      document.getElementById('stage-title').textContent = v.title;
+      document.getElementById('stage-artist').textContent = v.channelName;
+      document.getElementById('player-duration').textContent = v.duration;
+      document.getElementById('player-current-time').textContent = '0:00';
+      document.getElementById('player-seek').value = 0;
+
+      // Subscribe button state
+      updateSubscribeBtn(v.channelId);
+
+      // Lock / Access Check
+      const isLocked = v.isPremium && !state.unlockedIds.has(v.id);
+      const lockOverlay = document.getElementById('player-lock-overlay');
+      const accessBadge = document.getElementById('detail-access-badge');
+
+      if (isLocked) {
+        lockOverlay.classList.remove('hidden');
+        document.getElementById('lock-token-price').textContent = v.tokenCost;
+        document.getElementById('lock-user-balance').textContent = state.tokens;
+        accessBadge.textContent = `Locked • ${v.tokenCost} Tokens`;
+        accessBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-400';
+      } else {
+        lockOverlay.classList.add('hidden');
+        accessBadge.textContent = v.isPremium ? 'VIP Unlocked' : 'Free';
+        accessBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
+      }
+
+      // Local uploaded video vs Visualizer stage
+      if (v.localUrl) {
+        stageEl.classList.add('hidden');
+        videoEl.classList.remove('hidden');
+        videoEl.src = v.localUrl;
+        videoEl.load();
+      } else {
+        videoEl.pause();
+        videoEl.classList.add('hidden');
+        stageEl.classList.remove('hidden');
+      }
+
+      renderSuggestions(v.id);
+      renderComments(v.id);
+      updatePlayIcon();
+      drawVisualizerFrame(v);
+
+      if (!isLocked) {
+        togglePlay(true);
+      }
+    }
+
+    function renderSuggestions(activeId) {
+      const list = document.getElementById('suggestions-list');
+      const suggestions = VIDEOS.slice(0, 40).filter(v => v.id !== activeId).slice(0, 18);
+      list.innerHTML = suggestions.map(v => `
+        <button onclick="openVideo(${v.id})" class="w-full flex gap-2.5 p-1.5 rounded-xl hover:bg-white/5 transition text-left items-center">
+          <div class="w-24 aspect-video rounded-lg shrink-0 relative overflow-hidden flex items-center justify-center" style="background: linear-gradient(135deg, ${v.grad[0]}, ${v.grad[1]});">
+            ${v.isPremium && !state.unlockedIds.has(v.id) ? '<i class="fa-solid fa-crown text-amber-400 text-xs"></i>' : '<i class="fa-solid fa-play text-white/70 text-[10px]"></i>'}
+            <span class="absolute bottom-1 right-1 text-[9px] bg-black/75 px-1 rounded font-mono">${v.duration}</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold line-clamp-1">${v.title}</p>
+            <p class="text-[11px] text-sec truncate">${v.channelName}</p>
+            <p class="text-[10px] text-sec">${v.viewsFormatted} views • ${v.type}</p>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function togglePlay(forcePlay = null) {
+      const v = VIDEOS.find(x => x.id === state.currentVideoId);
+      if (!v) return;
+      if (v.isPremium && !state.unlockedIds.has(v.id)) {
+        showToast('Unlock this video with Tokens to play!', 'error');
+        return;
+      }
+      state.isPlaying = forcePlay !== null ? forcePlay : !state.isPlaying;
+      updatePlayIcon();
+
+      if (v.localUrl) {
+        if (state.isPlaying) videoEl.play().catch(() => {});
+        else videoEl.pause();
+      } else {
+        if (state.isPlaying) {
+          startCatalogTimer(v);
+          if (state.synthEnabled) startSynthBeat();
+        } else {
+          clearInterval(progressTimer);
+          stopSynthBeat();
+        }
+      }
+    }
+
+    function updatePlayIcon() {
+      const icon = document.getElementById('icon-play-pause');
+      icon.className = state.isPlaying ? 'fa-solid fa-pause text-sm' : 'fa-solid fa-play text-sm ml-0.5';
+    }
+
+    function startCatalogTimer(v) {
+      clearInterval(progressTimer);
+      progressTimer = setInterval(() => {
+        if (!state.isPlaying) return;
+        const speed = parseFloat(document.getElementById('player-speed').value || '1');
+        state.currentTime += 0.25 * speed;
+        if (state.currentTime >= v.durationSec) {
+          if (state.isLoop) state.currentTime = 0;
+          else { playAdjacentVideo(1); return; }
+        }
+        document.getElementById('player-current-time').textContent = formatTime(state.currentTime);
+        document.getElementById('player-seek').value = (state.currentTime / v.durationSec) * 100;
+      }, 250);
+    }
+
+    // Audio-reactive visualizer rendering loop
+    let phase = 0;
+    function drawVisualizerFrame(v) {
+      if (animFrame) cancelAnimationFrame(animFrame);
+      function loop() {
+        const w = canvas.width || 800;
+        const h = canvas.height || 450;
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, v.grad[0]);
+        grad.addColorStop(1, '#09090b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Ambient pulsing glow
+        const pulse = state.isPlaying ? (Math.sin(phase * 2.5) * 0.5 + 0.5) : 0.2;
+        const rad = ctx.createRadialGradient(w/2, h/2, 20, w/2, h/2, Math.max(w, h) * 0.45);
+        rad.addColorStop(0, `rgba(255,255,255,${0.08 + pulse * 0.1})`);
+        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Reminds equalizer bars
+        const bars = 48;
+        const barW = (w * 0.72) / bars;
+        const startX = w * 0.14;
+        for (let i = 0; i < bars; i++) {
+          const amp = state.isPlaying
+            ? (Math.sin(phase * 3 + i * 0.35) * 0.45 + 0.55) * (Math.cos(phase * 1.5 - i * 0.2) * 0.35 + 0.65)
+            : 0.12 + Math.sin(i * 0.3) * 0.05;
+          const bh = amp * (h * 0.28);
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.25 + amp * 0.6})`;
+          ctx.beginPath();
+          ctx.roundRect(startX + i * barW + 2, h * 0.68 - bh, Math.max(barW - 4, 2), bh, 4);
+          ctx.fill();
+        }
+
+        if (state.isPlaying) phase += 0.06;
+        animFrame = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // Optional Web Audio API Ambient Mood Beat
+    function toggleSynthAudio() {
+      state.synthEnabled = !state.synthEnabled;
+      const btn = document.getElementById('btn-mood-audio');
+      btn.classList.toggle('accent-grad', state.synthEnabled);
+      if (state.synthEnabled && state.isPlaying) {
+        startSynthBeat();
+        showToast('Reminds Mood Beat enabled');
+      } else {
+        stopSynthBeat();
+        showToast('Mood Beat muted');
+      }
+    }
+    function startSynthBeat() {
+      stopSynthBeat();
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [110, 130.81, 146.83, 164.81, 196];
+        let step = 0;
+        beatInterval = setInterval(() => {
+          if (!state.isPlaying || state.isMuted) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = notes[step % notes.length];
+          gain.gain.setValueAtTime(0.08 * parseFloat(document.getElementById('player-volume').value), audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.42);
+          step++;
+        }, 500);
+      } catch (e) {}
+    }
+    function stopSynthBeat() {
+      if (beatInterval) clearInterval(beatInterval);
+    }
+
+    // Player Control Helpers
+    document.getElementById('player-seek').addEventListener('input', (e) => {
+      const v = VIDEOS.find(x => x.id === state.currentVideoId);
+      if (!v) return;
+      const pct = parseFloat(e.target.value) / 100;
+      if (v.localUrl && videoEl.duration) {
+        videoEl.currentTime = pct * videoEl.duration;
+      } else {
+        state.currentTime = pct * v.durationSec;
+        document.getElementById('player-current-time').textContent = formatTime(state.currentTime);
+      }
+    });
+    document.getElementById('player-volume').addEventListener('input', (e) => {
+      videoEl.volume = parseFloat(e.target.value);
+    });
+    function toggleMute() {
+      state.isMuted = !state.isMuted;
+      videoEl.muted = state.isMuted;
+      document.getElementById('icon-volume').className = state.isMuted ? 'fa-solid fa-volume-xmark text-sm text-rose-400' : 'fa-solid fa-volume-high text-sm';
+    }
+    function toggleLoop() {
+      state.isLoop = !state.isLoop;
+      videoEl.loop = state.isLoop;
+      document.getElementById('btn-loop').classList.toggle('text-[var(--accent)]', state.isLoop);
+      showToast(state.isLoop ? 'Loop enabled' : 'Loop disabled');
+    }
+    function changeSpeed(val) {
+      videoEl.playbackRate = parseFloat(val);
+    }
+    function changeQuality(q) {
+      document.getElementById('player-quality-badge').textContent = q;
+      showToast(`Quality set to ${q}`);
+    }
+    function toggleTheater() {
+      state.theaterMode = !state.theaterMode;
+      const mainCol = document.getElementById('player-main-col');
+      const sugCol = document.getElementById('player-suggestions-col');
+      if (state.theaterMode) {
+        mainCol.className = 'lg:col-span-12 order-1 space-y-4';
+        sugCol.className = 'lg:col-span-12 order-2 bg-sec border border-app rounded-2xl p-3 max-h-64 overflow-y-auto';
+      } else {
+        mainCol.className = 'lg:col-span-8 xl:col-span-9 order-1 lg:order-2 space-y-4';
+        sugCol.className = 'lg:col-span-4 xl:col-span-3 order-2 lg:order-1 bg-sec border border-app rounded-2xl p-3 flex flex-col max-h-[82vh]';
+      }
+      setTimeout(resizeCanvas, 50);
+    }
+    function toggleFullscreen() {
+      const wrap = document.getElementById('reminds-player-wrapper');
+      if (!document.fullscreenElement) wrap.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+    function playAdjacentVideo(delta) {
+      const nextId = (state.currentVideoId + delta + VIDEOS.length) % VIDEOS.length;
+      openVideo(nextId);
+    }
+    function likeCurrentVideo() {
+      const v = VIDEOS.find(x => x.id === state.currentVideoId);
+      if (!v) return;
+      v.likes += 1;
+      document.getElementById('detail-likes').textContent = formatCount(v.likes);
+      showToast('Added to your liked tracks!', 'success');
+    }
+    function shareCurrentVideo() {
+      const v = VIDEOS.find(x => x.id === state.currentVideoId);
+      if (!v) return;
+      const dummy = document.createElement('input');
+      document.body.appendChild(dummy);
+      dummy.value = `https://muse.app/watch/${v.id}`;
+      dummy.select();
+      document.execCommand('copy');
+      document.body.removeChild(dummy);
+      showToast('Share link copied to clipboard!');
+    }
+    function toggleSubscribe() {
+      const v = VIDEOS.find(x => x.id === state.currentVideoId);
+      if (!v) return;
+      if (state.subscribedIds.has(v.channelId)) state.subscribedIds.delete(v.channelId);
+      else state.subscribedIds.add(v.channelId);
+      saveState();
+      updateSubscribeBtn(v.channelId);
+    }
+    function updateSubscribeBtn(channelId) {
+      const btn = document.getElementById('btn-subscribe');
+      const subbed = state.subscribedIds.has(channelId);
+      btn.textContent = subbed ? 'Subscribed' : 'Subscribe';
+      btn.className = subbed
+        ? 'px-5 py-2 rounded-full bg-white/10 text-white font-semibold text-xs border border-app transition'
+        : 'px-5 py-2 rounded-full bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition';
+    }
+
+    // =========================================================================
+    // 5. COMMENTS SYSTEM
+    // =========================================================================
+    function renderComments(videoId) {
+      const list = state.comments[videoId] || [
+        { author: 'Maya Lin', text: 'The visuals in the Reminds player hit so hard! 🔥', time: '2 hours ago', likes: 42 },
+        { author: 'Kora Beats', text: 'Absolute masterpiece. Replay value is insane.', time: '5 hours ago', likes: 19 }
+      ];
+      document.getElementById('comment-count').textContent = `(${list.length})`;
+      document.getElementById('comments-list').innerHTML = list.map((c, idx) => `
+        <div class="flex gap-3 p-3 rounded-xl bg-card border border-app">
+          <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center font-bold text-xs shrink-0">${c.author[0]}</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-xs">${c.author}</span>
+              <span class="text-[10px] text-sec">${c.time}</span>
+            </div>
+            <p class="text-sm mt-1 leading-snug">${c.text}</p>
+            <button onclick="likeComment(${videoId}, ${idx})" class="mt-2 text-[11px] text-sec hover:text-[var(--accent)] flex items-center gap-1 transition">
+              <i class="fa-regular fa-thumbs-up"></i> ${c.likes}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+    function postComment(e) {
+      e.preventDefault();
+      const input = document.getElementById('comment-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const vid = state.currentVideoId;
+      if (!state.comments[vid]) {
+        state.comments[vid] = [
+          { author: 'Maya Lin', text: 'The visuals in the Reminds player hit so hard! 🔥', time: '2 hours ago', likes: 42 }
+        ];
+      }
+      state.comments[vid].unshift({ author: 'You', text, time: 'Just now', likes: 0 });
+      saveState();
+      input.value = '';
+      renderComments(vid);
+      showToast('Comment posted!', 'success');
+    }
+    function likeComment(vid, idx) {
+      if (!state.comments[vid]) {
+        state.comments[vid] = [
+          { author: 'Maya Lin', text: 'The visuals in the Reminds player hit so hard! 🔥', time: '2 hours ago', likes: 42 },
+          { author: 'Kora Beats', text: 'Absolute masterpiece. Replay value is insane.', time: '5 hours ago', likes: 19 }
+        ];
+      }
+      state.comments[vid][idx].likes += 1;
+      saveState();
+      renderComments(vid);
+    }
+
+    // =========================================================================
+    // 6. REELS FEED (VERTICAL 9:16)
+    // =========================================================================
+    function renderReels() {
+      const reels = VIDEOS.filter(v => v.type === 'Reel').slice(state.reelsOffset, state.reelsOffset + 6);
+      const wrap = document.getElementById('reels-feed');
+      wrap.innerHTML = reels.map(r => {
+        const locked = r.isPremium && !state.unlockedIds.has(r.id);
+        return `
+          <div class="reel-item relative aspect-[9/16] rounded-3xl overflow-hidden border border-app shadow-2xl flex flex-col justify-between p-5" style="background: linear-gradient(160deg, ${r.grad[0]}, ${r.grad[1]}, #09090b);">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-full bg-black/50 text-[10px] font-bold uppercase">Reel • 9:16</span>
+              ${locked ? `<span class="px-2.5 py-1 rounded-full bg-amber-500 text-black text-[10px] font-bold"><i class="fa-solid fa-crown"></i> ${r.tokenCost}</span>` : ''}
+            </div>
+            <div class="text-center">
+              <button onclick="openVideo(${r.id})" class="w-16 h-16 rounded-full bg-white/15 backdrop-blur border border-white/30 hover:scale-110 transition flex items-center justify-center text-white text-xl mx-auto">
+                <i class="fa-solid ${locked ? 'fa-lock' : 'fa-play ml-1'}"></i>
+              </button>
+              <p class="text-xs text-white/75 mt-3">Tap to open in Reminds Player</p>
+            </div>
+            <div class="flex items-end justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-display font-bold text-lg truncate">${r.title}</p>
+                <p class="text-xs text-white/80">${r.channelName} • ${r.viewsFormatted} views</p>
+              </div>
+              <div class="flex flex-col gap-3 shrink-0 text-center text-xs">
+                <button onclick="openVideo(${r.id})" class="w-10 h-10 rounded-full bg-black/40 backdrop-blur flex items-center justify-center hover:bg-pink-500 transition"><i class="fa-solid fa-heart"></i></button>
+                <button onclick="openVideo(${r.id})" class="w-10 h-10 rounded-full bg-black/40 backdrop-blur flex items-center justify-center hover:bg-[var(--accent)] transition"><i class="fa-solid fa-comment"></i></button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function loadMoreReels() {
+      state.reelsOffset = (state.reelsOffset + 6) % 200;
+      renderReels();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 7. CHANNELS DIRECTORY (1,000 Channels)
+    // =========================================================================
+    document.getElementById('channel-search').addEventListener('input', () => {
+      state.channelsLimit = 24;
+      renderChannels();
+    });
+    function renderChannels() {
+      const q = document.getElementById('channel-search').value.trim().toLowerCase();
+      const filtered = q ? CHANNELS.filter(c => c.name.toLowerCase().includes(q)) : CHANNELS;
+      const slice = filtered.slice(0, state.channelsLimit);
+      document.getElementById('channels-grid').innerHTML = slice.map(c => `
+        <div class="bg-card border border-app rounded-2xl p-4 flex items-center gap-3.5 hover:border-[var(--accent)] transition">
+          <div class="w-12 h-12 rounded-full flex items-center justify-center font-display font-bold text-white shrink-0" style="background: linear-gradient(135deg, ${c.grad[0]}, ${c.grad[1]});">${c.initials}</div>
+          <div class="min-w-0 flex-1">
+            <div class="font-semibold text-sm truncate flex items-center gap-1">
+              ${c.name} <i class="fa-solid fa-circle-check text-[var(--accent)] text-[10px]"></i>
+            </div>
+            <div class="text-xs text-sec">${c.subs} subscribers</div>
+          </div>
+          <button onclick="searchByChannel('${c.name.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-[var(--accent)] text-[11px] font-semibold transition">
+            View
+          </button>
+        </div>
+      `).join('');
+      document.getElementById('load-more-channels-btn').classList.toggle('hidden', slice.length >= filtered.length);
+    }
+    function loadMoreChannels() {
+      state.channelsLimit += 24;
+      renderChannels();
+    }
+    function searchByChannel(name) {
+      searchInput.value = name;
+      state.searchQuery = name.toLowerCase();
+      clearSearchBtn.classList.remove('hidden');
+      switchView('home');
+    }
+
+    // =========================================================================
+    // 8. UPLOAD STUDIO
+    // =========================================================================
+    function openUploadModal() { document.getElementById('upload-modal').classList.remove('hidden'); }
+    function closeUploadModal() { document.getElementById('upload-modal').classList.add('hidden'); }
+    function previewUploadFile(input) {
+      const label = document.getElementById('upload-file-label');
+      label.textContent = input.files?.[0] ? `Selected: ${input.files[0].name}` : 'Click to choose a video file (MP4, WebM, MOV)';
+    }
+    function toggleUploadPrice(show) {
+      document.getElementById('upload-price-wrap').classList.toggle('hidden', !show);
+    }
+    function handleUploadSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById('upload-title').value.trim();
+      const channelName = document.getElementById('upload-channel').value.trim();
+      const type = document.getElementById('upload-type').value;
+      const genre = document.getElementById('upload-genre').value;
+      const description = document.getElementById('upload-desc').value.trim() || `Uploaded ${type} by ${channelName}.`;
+      const isPremium = document.querySelector('input[name="upload-access"]:checked').value === 'premium';
+      const tokenCost = isPremium ? parseInt(document.getElementById('upload-price').value || '50', 10) : 0;
+      const file = document.getElementById('upload-file').files?.[0];
+      const localUrl = file ? URL.createObjectURL(file) : null;
+
+      const newVid = {
+        id: VIDEOS.length + 1000,
+        title,
+        channelId: 9999,
+        channelName,
+        channelInitials: channelName.slice(0, 2).toUpperCase(),
+        channelSubs: '1.2K',
+        type,
+        genre,
+        durationSec: 180,
+        duration: '3:00',
+        views: 1,
+        viewsFormatted: '1',
+        likes: 0,
+        isPremium,
+        tokenCost,
+        grad: GRADIENTS[Math.floor(Math.random() * GRADIENTS.length)],
+        description,
+        localUrl
+      };
+      VIDEOS.unshift(newVid);
+      document.getElementById('stat-total-videos').textContent = VIDEOS.length.toLocaleString();
+      closeUploadModal();
+      e.target.reset();
+      document.getElementById('upload-file-label').textContent = 'Click to choose a video file (MP4, WebM, MOV)';
+      toggleUploadPrice(false);
+      showToast(`"${title}" uploaded successfully!`, 'success');
+      openVideo(newVid.id);
+    }
+
+    // =========================================================================
+    // 9. TOKEN WALLET, UNLOCK & CARD CHECKOUT
+    // =========================================================================
+    function updateBalancesUI() {
+      document.getElementById('nav-token-balance').textContent = state.tokens;
+      document.getElementById('wallet-balance').textContent = state.tokens;
+      document.getElementById('lock-user-balance').textContent = state.tokens;
+      document.getElementById('stat-unlocked-count').textContent = state.unlockedIds.size;
+    }
+    function openWalletModal() {
+      updateBalancesUI();
+      document.getElementById('wallet-modal').classList.remove('hidden');
+    }
+    function closeWalletModal() {
+      document.getElementById('wallet-modal').classList.add('hidden');
+    }
+    function selectTokenPack(tokens, price, el) {
+      state.selectedPack = { tokens, price };
+      document.querySelectorAll('.pack-card').forEach(c => {
+        c.classList.remove('border-[var(--accent)]');
+        c.classList.add('border-app');
+      });
+      el.classList.remove('border-app');
+      el.classList.add('border-[var(--accent)]');
+      document.getElementById('checkout-price').textContent = `$${price.toFixed(2)}`;
+      document.getElementById('checkout-tokens').textContent = tokens.toLocaleString();
+    }
+    function formatCardNumber(input) {
+      let val = input.value.replace(/\D/g, '').substring(0, 16);
+      input.value = val.replace(/(\d{4})(?=\d)/g, '$1 ');
+    }
+    function formatExpiry(input) {
+      let val = input.value.replace(/\D/g, '').substring(0, 4);
+      if (val.length >= 3) input.value = val.slice(0, 2) + '/' + val.slice(2);
+      else input.value = val;
+    }
+    function processCardCheckout(e) {
+      e.preventDefault();
+      const btn = document.getElementById('checkout-submit-btn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Processing Payment...`;
+
+      setTimeout(() => {
+        state.tokens += state.selectedPack.tokens;
+        saveState();
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        closeWalletModal();
+        showToast(`Payment successful! +${state.selectedPack.tokens} Tokens added.`, 'success');
+      }, 1100);
+    }
+    function unlockCurrentVideo() {
+      const v = VIDEOS.find(x => x.id === state.currentVideoId);
+      if (!v) return;
+      if (state.tokens < v.tokenCost) {
+        showToast('Not enough Tokens! Please buy a token pack.', 'error');
+        openWalletModal();
+        return;
+      }
+      state.tokens -= v.tokenCost;
+      state.unlockedIds.add(v.id);
+      saveState();
+      showToast(`Unlocked "${v.title}"! Enjoy in 4K.`, 'success');
+      openVideo(v.id);
+    }
+
+    // =========================================================================
+    // 10. INITIALIZE APP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem('muse_theme');
+      if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+      updateBalancesUI();
+      switchView('home');
+    });
+  </script>
+</body>
+</html>
